@@ -13,7 +13,7 @@ h1{margin:0;font-size:34px;line-height:1;font-weight:800}ol{margin:0;padding-lef
 </style></head><body>
 <div id="k"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas></div>
 <div id="ust"><span id="hal">Bağlanıyor</span><span id="olc"></span></div><div id="yay" hidden>Görüntün şu an bilgisayar ekranında</div><div id="ham"></div><div id="ip"></div>
-<div id="gir"><h1>Sokak Kavgası</h1><ol><li>Telefonu dik koy, ekranın altına ya da yanına yasla.</li><li>Kamera göğüs ya da bel hizanda olsun.</li><li>İki adım geri çekil: başından ayağına kadar görün.</li></ol><button id="b">Kamerayı aç</button><div id="hata" role="alert"></div><small>Oyuna yalnız eklemlerinin yeri gider. Görüntün sadece hareket testi ve alıştırma sayfası açıkken, doğrudan kendi bilgisayarının ekranına gider; kaydedilmez.</small></div>
+<div id="gir"><h1>Sokak Kavgası</h1><ol><li>Telefonu dik koy, ekranın altına ya da yanına yasla.</li><li>Kamera göğüs ya da bel hizanda olsun.</li><li>İki adım geri çekil: başından ayağına kadar görün.</li><li>Yanında biri varsa sen ortada dur.</li></ol><button id="b">Kamerayı aç</button><div id="hata" role="alert"></div><small>Oyuna yalnız eklemlerinin yeri gider. Görüntün sadece hareket testi ve alıştırma sayfası açıkken, doğrudan kendi bilgisayarının ekranına gider; kaydedilmez.</small></div>
 <script type="module">
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),x=c.getContext('2d'),E=[0,11,12,13,14,15,16,23,24,25,26,27,28],BAG=[[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[2,8],[7,8],[7,9],[9,11],[8,10],[10,12]];
 const AD={jab:'SOL DÜZ',cross:'SAĞ DÜZ',lhook:'SOL KROŞE',rhook:'SAĞ KROŞE',lupper:'SOL APARKAT',rupper:'SAĞ APARKAT',bjab:'GÖVDEYE SOL',bcross:'GÖVDEYE SAĞ',lbhook:'GÖVDEYE KROŞE',rbhook:'GÖVDEYE KROŞE',left:'SIYRIL',right:'SIYRIL',duck:'EĞİL',back:'GERİ KAÇ',tekme:'TEKME',it:'İT',blok:'BLOK',alcak:'ALÇAK GARD'};
@@ -31,7 +31,29 @@ let gz0=-1e9,gsn=0;const kc=document.createElement('canvas'),kx=kc.getContext('2
 function gorsel(w,h){const n=performance.now(),ac=n-gz0<2500&&ws?.resim!==false;$('yay').hidden=!ac;if(!ac||n-gsn<150||!ws||ws.readyState!=1||ws.bufferedAmount>900)return;gsn=n;const o=360/Math.max(w,h);kc.width=w*o|0;kc.height=h*o|0;kx.setTransform(-1,0,0,1,kc.width,0);kx.drawImage(v,0,0,kc.width,kc.height);kx.drawImage(c,0,0,kc.width,kc.height);
  const s=atob(kc.toDataURL('image/jpeg',.6).slice(23)),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);if(a.length<60000)ws.send(a)}      // toBlob boş zaman bekler, telefon meşgulken görüntü saniyede bire düşüyordu
 let gz;function goster(h){const e=$('ham');e.textContent=AD[h]||h;e.style.transition='none';e.style.opacity=1;clearTimeout(gz);gz=setTimeout(()=>{e.style.transition='opacity .4s';e.style.opacity=0},350);if(navigator.vibrate&&h!='blok')navigator.vibrate(12)}
-function isle(r,ts){const w=v.videoWidth,h=v.videoHeight;if(c.width!=w){c.width=w;c.height=h}
+/*KOM*/
+// yandaki ikinci kişi: iskelet başka bedene atlarsa o kare oyuna gitmez, oyuncunun çevresi dışı boyanıp yeniden aranır.
+// başta (ve uzun süre kaybolunca) bulunan kişi birkaç kare boyanıp ikinci biri var mı diye bakılır: büyük ve ortada duran oyuncudur. Tek kişi oynarken sonrasında hiçbir şey boyanmaz. mx: kalça ortası, gv: gövde boyu (genişliğin payı)
+const KOM=()=>({mx:0,gv:0,sag:-1e9,var_:0,sup:0,teh:-1e9,ret:0,ad:null,an:0,son:0,tut:1,km:-1,      // km: komşunun son görüldüğü yer, boya onunla oyuncunun ortasından başlar
+
+ // [sol,sağ,1]: yalnız bu aralık görünsün, [sol,sağ,0]: bu aralık boyansın, 0: olduğu gibi
+ pen(t){if(this.ad)return[Math.max(0,this.ad.x-Math.max(.18,.9*this.ad.g)),Math.min(1,this.ad.x+Math.max(.18,.9*this.ad.g)),0];
+  if(!this.var_||!(this.sup||t-this.teh<20000))return 0;const g=Math.max(.25,1.3*this.gv)+Math.min(.15,.0002*(t-this.sag)),s=this.km>=0,u=this.km-this.mx,o=this.mx+Math.sign(u)*Math.max(Math.abs(u)/2,Math.abs(u)-.7*this.gv),G=s?Math.max(.45,2*this.gv):g;      // komşusuz yan geniş kalır: açılan kol kesilmesin
+  return[Math.max(0,s&&u<0?o:this.mx-G),Math.min(1,s&&u>0?o:this.mx+G),1]},
+ sec(k,t){this.ad=null;this.var_=1;this.sup=0;this.mx=k.x;this.gv=k.g;this.sag=t},
+ // L: bulunan iskelet ya da yok, o: yükseklik/genişlik. 0 dönerse kare gönderilmez
+ bak(L,t,o){const k=L&&{x:(L[23].x+L[24].x)/2,g:Math.abs(L[11].y+L[12].y-L[23].y-L[24].y)/2*o};
+  if(this.ad){const a=this.ad,p=b=>Math.sqrt(b.g)*(1-1.4*Math.abs(b.x-.5));if(k&&k.g>.4*a.g&&Math.abs(k.x-a.x)>.5*a.g+.08){const b=p(k)>p(a)*this.tut;this.sec(b?k:a,t);this.km=(b?a:k).x;this.teh=t;return 0}if(++this.an>4){this.sec(a,t);this.km=-1}return 0}
+  const ara=t-this.sag,uzun=ara>(t-this.teh<30000?3000:1200);if(!k){if(this.var_&&uzun)this.var_=this.sup=0;return 1}
+  if(!this.var_||uzun){this.ad=k;this.an=0;this.tut=1;this.son=t;return 0}
+  if(Math.abs(k.x-this.mx)>.5*this.gv+.08+.0003*Math.min(ara,1000)){this.sup=1;this.km=k.x;this.ret++;return 0}
+  if(this.sup){this.sup=0;this.teh=t}this.mx=k.x;this.gv+=.1*(k.g-this.gv);this.sag=t;
+  // kilitlenen kenarda duruyor ve yanında biri varsa arada bir ortaya bakılır: yanlış kişi seçildiyse ortaya geçen oyuncu geri alınır
+  if(t-this.teh<20000&&Math.abs(this.mx-.5)>.2&&t-this.son>8000){this.ad={x:this.mx,g:this.gv};this.an=0;this.tut=1.15;this.son=t}return 1}});
+/*KOM*/
+const kom=KOM(),kmc=document.createElement('canvas'),kmx=kmc.getContext('2d');
+function bul(t){const p=kom.pen(t);if(!p)return pl.detectForVideo(v,t);const w=v.videoWidth,h=v.videoHeight,a=p[0]*w|0,b=Math.ceil(p[1]*w)-a;if(kmc.width!=w||kmc.height!=h){kmc.width=w;kmc.height=h}kmx.fillStyle='#808080';if(p[2]){kmx.fillRect(0,0,w,h);kmx.drawImage(v,a,0,b,h,a,0,b,h)}else{kmx.drawImage(v,0,0,w,h);kmx.fillRect(a,0,b,h)};return pl.detectForVideo(kmc,t)}
+function isle(r,ts){if(!kom.bak(r.landmarks[0],performance.now(),v.videoHeight/v.videoWidth)){gon=performance.now();return}const w=v.videoWidth,h=v.videoHeight;if(c.width!=w){c.width=w;c.height=h}
  const L=r.landmarks[0],W=r.worldLandmarks[0];if(!L){x.clearRect(0,0,w,h);gorsel(w,h);ip('Seni göremiyorum, kameranın önüne geç');return}
  const p=new Float32Array(69);p[0]=sn++;p[1]=ts/1000;let g=1;E.forEach((k,i)=>{p[3+i*3]=W[k].x;p[4+i*3]=-W[k].y;p[5+i*3]=-W[k].z;p[42+i*2]=L[k].x*w/h;p[43+i*2]=L[k].y;g=Math.min(g,L[k].visibility??1)});p[2]=g;p[68]=E.length;
  if(deneme)window.kayit.push([...p]);if(ws&&ws.readyState==1&&ws.bufferedAmount<(performance.now()-gz0<2500&&ws.resim!==false?40000:1200))ws.send(p);      // önce gönder, sonra çiz
@@ -43,8 +65,8 @@ let gon=0,ciz=0,is='';function ip(m){if(m!=is){is=m;$('ip').textContent=m}}
 // donmuş kamerada da currentTime ilerler: eski tarayıcıda yeni kare, kare sayacından anlaşılır
 const kno=()=>deneme||v.requestVideoFrameCallback||!v.getVideoPlaybackQuality?v.currentTime:v.getVideoPlaybackQuality().totalVideoFrames;
 // sonraki kare algılamadan ÖNCE istenir: algılama sürerken gelen kare kaçmaz
-function dongu(now,md){sira();const ts=performance.now(),no=kno(),yeni=no!==son;if(yeni||v.requestVideoFrameCallback){den=0;bz=ts}if(yeni&&v.readyState>=2){son=no;const zm=deneme?v.currentTime*1000:(md&&md.captureTime)||ts;try{const a=performance.now();const r=pl.detectForVideo(v,Math.max(ts,(dongu.s||0)+1));dongu.s=Math.max(ts,(dongu.s||0)+1);top+=performance.now()-a;kare++;isle(r,zm);if(!deneme&&md&&md.captureTime){gct+=(gon>ts?gon:performance.now())-md.captureTime;gcn++;yas+=ts-md.captureTime;const d=md.presentedFrames-opf;if(opf&&d>0&&d<9){kar+=d;kac+=d-1;ksr+=md.captureTime-oct}opf=md.presentedFrames;oct=md.captureTime}}catch(e){durum.hata=String(e)}}
- if(ts-t0>1000){const f=Math.round(kare*1000/(ts-t0));$('olc').textContent=f+' kare/sn  '+Math.round(top/Math.max(kare,1))+' ms';durum={yol:durum.yol,fps:f,ms:top/Math.max(kare,1),n:window.kayit.length,hata:durum.hata};window.durum=durum;if(++sny%15==0&&gcn){gun('hiz',{fps:f,ms:Math.round(durum.ms),gec:Math.round(gct/gcn),yas:Math.round(yas/gcn),kac:Math.round(100*kac/Math.max(kar,1)),ara:Math.round(ksr/Math.max(kar,1)),on:performance.now()-gz0<2500});gct=0;gcn=0;yas=kar=kac=ksr=0}kare=0;top=0;t0=ts}}
+function dongu(now,md){sira();const ts=performance.now(),no=kno(),yeni=no!==son;if(yeni||v.requestVideoFrameCallback){den=0;bz=ts}if(yeni&&v.readyState>=2){son=no;const zm=deneme?v.currentTime*1000:(md&&md.captureTime)||ts;try{const a=performance.now();const r=bul(Math.max(ts,(dongu.s||0)+1));dongu.s=Math.max(ts,(dongu.s||0)+1);top+=performance.now()-a;kare++;isle(r,zm);if(!deneme&&md&&md.captureTime){gct+=(gon>ts?gon:performance.now())-md.captureTime;gcn++;yas+=ts-md.captureTime;const d=md.presentedFrames-opf;if(opf&&d>0&&d<9){kar+=d;kac+=d-1;ksr+=md.captureTime-oct}opf=md.presentedFrames;oct=md.captureTime}}catch(e){durum.hata=String(e)}}
+ if(ts-t0>1000){const f=Math.round(kare*1000/(ts-t0));$('olc').textContent=f+' kare/sn  '+Math.round(top/Math.max(kare,1))+' ms';durum={yol:durum.yol,fps:f,ms:top/Math.max(kare,1),n:window.kayit.length,hata:durum.hata};window.durum=durum;if(++sny%15==0&&gcn){gun('hiz',{fps:f,ms:Math.round(durum.ms),gec:Math.round(gct/gcn),yas:Math.round(yas/gcn),kac:Math.round(100*kac/Math.max(kar,1)),ara:Math.round(ksr/Math.max(kar,1)),on:performance.now()-gz0<2500});if(kom.ret){gun('komsu',{n:kom.ret});kom.ret=0}gct=0;gcn=0;yas=kar=kac=ksr=0}kare=0;top=0;t0=ts}}
 let gct=0,gcn=0,sny=0,yas=0,kar=0,kac=0,ksr=0,opf=0,oct=0;      // yas: algılama başlarken karenin yaşı, kac: kaçan kare yüzdesi, ara: kameranın gerçek kare aralığı (ms). gct: çekimden gönderime geçen süre: gecikmenin telefondaki payı
 let nesil=0;function sira(){const n=nesil,f=(t,m)=>{if(n==nesil)dongu(t,m)};v.requestVideoFrameCallback?v.requestVideoFrameCallback(f):requestAnimationFrame(f)}
 // arama gelince ya da ekran kilitlenince kamera durabilir: 3 sn yeni kare yoksa akış yeniden açılır
